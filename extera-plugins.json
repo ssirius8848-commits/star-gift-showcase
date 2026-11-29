@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Star & Gift Showcase",
+  "description": "Локальные визуальные плагины",
+  "author": "ChatGPT",
+  "plugins": [
+    {
+      "id": "star_gift_showcase",
+      "name": "Star & Gift Showcase",
+      "description": "Локальное визуальное превью звёзд и витрина подарков. Не отправляет реальные звёзды и не добавляет подарки в профиль.",
+      "author": "ChatGPT",
+      "version": "1.0.0",
+      "icon": "exteraPlugins/1",
+      "app_version": ">=12.5.1",
+      "sdk_version": ">=1.4.4.3",
+      "category": [
+        "appearance",
+        "fun"
+      ],
+      "file": "star_gift_showcase.plugin",
+      "sha256": "dd22296311e5012dbe2e2d9b8ab9a986e13d1c92651866220d0aa5591dd1e1fb",
+      "size": 5158,
+      "updated_at": "2026-11-29T10:30:00Z"
+    }
+  ]
+}

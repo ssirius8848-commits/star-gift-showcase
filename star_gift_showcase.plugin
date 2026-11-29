@@ -1,0 +1,150 @@
+from typing import Any, Dict
+
+from base_plugin import BasePlugin, MenuItemData, MenuItemType
+from ui.settings import Header, Input, EditText, Text
+
+
+__id__ = "star_gift_showcase"
+__name__ = "Star & Gift Showcase"
+__description__ = "Локальные визуальные превью звёзд и подарков"
+__author__ = "ChatGPT"
+__version__ = "1.0.0"
+__icon__ = "exteraPlugins/1"
+__app_version__ = ">=12.5.1"
+__sdk_version__ = ">=1.4.4.3"
+__category__ = ["appearance", "fun"]
+
+
+class StarGiftShowcasePlugin(BasePlugin):
+
+    def on_plugin_load(self):
+        self.add_menu_item(
+            MenuItemData(
+                menu_type=MenuItemType.MESSAGE_CONTEXT_MENU,
+                text="Отправить за ⭐ (визуал)",
+                on_click=self.show_star_preview,
+                icon="msg_star",
+                subtext="Только локальное превью",
+                priority=50,
+            )
+        )
+
+        self.add_menu_item(
+            MenuItemData(
+                menu_type=MenuItemType.PROFILE_ACTION_MENU,
+                text="Мои подарки (визуал)",
+                on_click=self.show_gifts_preview,
+                icon="msg_gift",
+                subtext="Локальная витрина подарков",
+                priority=50,
+            )
+        )
+
+        self.logger.info("Star & Gift Showcase loaded")
+
+    def create_settings(self) -> list:
+        return [
+            Header(text="Визуальные звёзды"),
+            Input(
+                key="star_amount",
+                text="Количество звёзд",
+                default="500",
+                subtext="Число для локального демонстрационного окна",
+                icon="msg_star",
+            ),
+            Header(text="Витрина профиля"),
+            EditText(
+                key="gift_list",
+                hint="Названия подарков (по одному на строку)",
+                default="Plush Pepe 🧸\nNFT Gift 💎\nRare Collectible 🎁\nPremium Gift ⭐",
+                multiline=True,
+                max_length=1000,
+            ),
+            Text(
+                text="Все эффекты только визуальные — реальные звёзды и подарки не отправляются.",
+                red=False,
+            ),
+        ]
+
+    def _get_activity(self, context: Dict[str, Any]):
+        fragment = context.get("fragment")
+        if fragment is None:
+            return None
+
+        try:
+            return fragment.getParentActivity()
+        except Exception:
+            return None
+
+    def _show_dialog(self, context: Dict[str, Any], title: str, message: str):
+        activity = self._get_activity(context)
+        if activity is None:
+            self.logger.warning("Could not get activity for preview dialog")
+            return
+
+        try:
+            from android.app import AlertDialog
+
+            builder = AlertDialog.Builder(activity)
+            builder.setTitle(title)
+            builder.setMessage(message)
+            builder.setPositiveButton("ОК", None)
+            builder.show()
+        except Exception:
+            self.logger.exception("Failed to show preview dialog")
+
+    def _get_star_amount(self) -> str:
+        value = self.get_setting("star_amount", "500")
+        try:
+            amount = int(str(value).strip())
+            amount = max(1, min(amount, 1000000))
+            return f"{amount:,}".replace(",", " ")
+        except Exception:
+            return "500"
+
+    def show_star_preview(self, context: Dict[str, Any]):
+        amount = self._get_star_amount()
+
+        message = (
+            f"⭐ Визуальное превью отправки\n\n"
+            f"Сумма: {amount} звёзд\n\n"
+            f"Это демонстрация интерфейса.\n"
+            f"Настоящее сообщение за звёзды не отправлено, "
+            f"баланс не изменён."
+        )
+
+        self._show_dialog(
+            context,
+            f"Отправить за ⭐ {amount}",
+            message,
+        )
+
+    def show_gifts_preview(self, context: Dict[str, Any]):
+        gifts = self.get_setting(
+            "gift_list",
+            "Plush Pepe 🧸\nNFT Gift 💎\nRare Collectible 🎁\nPremium Gift ⭐",
+        )
+
+        gift_lines = [
+            line.strip()
+            for line in str(gifts).splitlines()
+            if line.strip()
+        ]
+
+        if not gift_lines:
+            gift_lines = ["Подарков пока нет"]
+
+        gift_text = "\n".join(f"🎁 {gift}" for gift in gift_lines)
+
+        message = (
+            "Витрина подарков профиля\n\n"
+            f"{gift_text}\n\n"
+            "Это локальная визуальная витрина.\n"
+            "Подарки не добавлены в настоящий профиль."
+        )
+
+        self._show_dialog(
+            context,
+            "Мои подарки 💎",
+            message,
+        )
